@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="우리집">
+<title>우리집 대시보드</title>
+<style>
+/* 아이패드 mini 2 (iOS 12 Safari)용: flex gap, ?. ?? 등 최신 문법은 쓰지 않음 */
+:root{--bg:#eef1f6;--card:#fff;--ink:#1b1f27;--sub:#6b7280;--line:#e4e8ef;--acc:#f28c28;--red:#e0483c;--rain:#2f7ad8}
+body.night{--bg:#0d1015;--card:#171b22;--ink:#e7e9ee;--sub:#8a92a0;--line:#262b34;--acc:#d9822b;--red:#ff6b5e;--rain:#7cc0f5}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,"Apple SD Gothic Neo",sans-serif;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden;-webkit-text-size-adjust:100%}
+.wrap{display:-webkit-flex;display:flex;height:100%;padding:22px}
+.left{-webkit-flex:1.12;flex:1.12;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;margin-right:20px;min-width:0}
+.right{-webkit-flex:1;flex:1;min-width:0;display:-webkit-flex;display:flex}
+.card{background:var(--card);border-radius:20px;padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.btn{color:var(--acc);font-size:15px;font-weight:600;padding:6px 10px;margin:-6px -8px -6px 0;cursor:pointer}
+
+/* 시계 */
+.date{font-size:26px;font-weight:600;color:var(--sub)}
+.date b{color:var(--ink)}
+.date b.sun{color:var(--red)}
+.clock{display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;line-height:.9;margin:6px 0 4px}
+#hm{font-size:12.5vw;font-weight:300;letter-spacing:-.03em}
+.side{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;margin:0 0 1.2vw 10px;color:var(--sub)}
+#sec{font-size:3.2vw;font-weight:300}
+#ap{font-size:2vw;font-weight:600;margin-top:4px}
+.greet{font-size:20px;margin:8px 0 18px}
+.bar{position:relative;height:42px;margin-bottom:14px}
+.track{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.fill{height:100%;width:0;background:var(--acc);border-radius:4px}
+.ticks span{position:absolute;top:16px;font-size:12px;color:var(--sub);-webkit-transform:translateX(-50%);transform:translateX(-50%)}
+
+/* 오늘/내일 카드 */
+.cards{display:-webkit-flex;display:flex;-webkit-flex:1.15;flex:1.15;min-height:0;margin-bottom:14px}
+.cards .card{-webkit-flex:1;flex:1;min-width:0;overflow:hidden;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column}
+.cards .card:first-child{margin-right:14px}
+.ch{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline}
+.ch h2{margin:0;font-size:21px}
+.ch small{font-size:14px;color:var(--sub);margin-left:8px;-webkit-flex:1;flex:1}
+.cw{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;font-size:15px;color:var(--sub);margin:6px 0 10px}
+.cw svg{margin-right:6px}
+.ev{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;border-left:3px solid var(--acc);padding:3px 0 3px 10px;margin-bottom:7px}
+.ev:nth-child(2n){border-color:#3aa35b}
+.ev i{font-style:normal;font-size:14px;color:var(--sub);width:46px;-webkit-flex:none;flex:none}
+.ev b{-webkit-flex:1;flex:1;min-width:0;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more{font-size:14px;color:var(--sub);padding-left:13px}
+.empty{color:var(--sub);font-size:15px}
+
+/* 메모 */
+.memo{-webkit-flex:1;flex:1;min-height:0;overflow:hidden}
+.memo li{list-style:none;font-size:17px;padding:7px 0;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.memo li:last-child{border-bottom:0}
+.memo li.auto{color:var(--sub)}
+.memo li.auto:before{content:"자동 · ";font-size:13px}
+.memo ul{margin:6px 0 0;padding:0}
+.foot{font-size:12px;color:var(--sub);margin-top:10px}
+
+/* 날씨 */
+.wx{-webkit-flex:1;flex:1;border-radius:20px;padding:24px 24px 18px;background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.06);display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;overflow:hidden}
+.place{font-size:16px;color:var(--sub)}
+.now{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;margin:4px 0 2px}
+.now svg{margin-right:10px}
+#temp{font-size:92px;font-weight:200;line-height:1}
+.nowr{margin-left:auto;text-align:right}
+#desc{font-size:26px;font-weight:600}
+#feel{font-size:16px;color:var(--sub);margin-top:4px}
+.stats{display:-webkit-flex;display:flex;margin:12px 0 14px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stats div{-webkit-flex:1;flex:1;text-align:center;font-size:18px;font-weight:600}
+.stats small{display:block;font-size:12px;font-weight:400;color:var(--sub);margin-bottom:3px}
+.hours{display:-webkit-flex;display:flex;margin-bottom:12px}
+.hours div{-webkit-flex:1;flex:1;text-align:center;font-size:14px}
+.hours .t{color:var(--sub)}
+.hours .v{font-size:18px;font-weight:600}
+.hours .p{font-size:12px;color:var(--rain);height:15px}
+.days{-webkit-flex:1;flex:1;min-height:0;overflow:hidden}
+.day{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;font-size:17px;padding:7px 0;border-top:1px solid var(--line)}
+.day .n{width:48px;font-weight:600}
+.day .p{width:46px;font-size:13px;color:var(--rain);text-align:right;margin-right:12px}
+.day .lo,.day .hi{width:38px;text-align:right}
+.day .lo{color:var(--sub)}
+.rng{-webkit-flex:1;flex:1;height:6px;border-radius:3px;background:var(--line);margin:0 10px;position:relative}
+.rng i{position:absolute;top:0;bottom:0;border-radius:3px;background:-webkit-linear-gradient(left,#7cc0f5,#f5b93e);background:linear-gradient(90deg,#7cc0f5,#f5b93e)}
+.wxmsg{font-size:15px;color:var(--sub);margin-top:auto}
+
+@media (orientation:portrait){
+  .wrap{-webkit-flex-direction:column;flex-direction:column}
+  .left{margin:0 0 16px}
+  #hm{font-size:17vw}#sec{font-size:4.4vw}#ap{font-size:2.8vw}
+  .side{margin-bottom:1.6vw}
+  .left{-webkit-flex:none;flex:none}
+  .cards{-webkit-flex:none;flex:none;height:180px;margin-bottom:0}
+  .memo{display:none}
+  .right{min-height:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="left">
+    <div class="date" id="date"></div>
+    <div class="clock"><span id="hm">--:--</span><span class="side"><span id="sec"></span><span id="ap"></span></span></div>
+    <div class="greet" id="greet"></div>
+    <div class="bar"><div class="track"><div class="fill" id="fill"></div></div><div class="ticks" id="ticks"></div></div>
+    <div class="cards" id="cards">
+      <div class="card" id="c0"></div>
+      <div class="card" id="c1"></div>
+    </div>
+    <div class="card memo">
+      <div class="ch"><h2>메모</h2><small></small><span class="btn" id="addMemo">+ 쓰기</span></div>
+      <ul id="memo"></ul>
+    </div>
+    <div class="foot" id="foot">날씨 불러오는 중…</div>
+  </div>
+  <div class="right">
+    <div class="wx" id="wx">
+      <div class="place">경기도 시흥시</div>
+      <div class="now"><span id="nowIcon"></span><span id="temp">--°</span>
+        <div class="nowr"><div id="desc">&nbsp;</div><div id="feel">&nbsp;</div></div></div>
+      <div class="stats" id="stats"></div>
+      <div class="hours" id="hours"></div>
+      <div class="days" id="days"></div>
+      <div class="wxmsg" id="wxmsg"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+// ===== 설정 =====
+var LAT = 37.38, LON = 126.80;          // 경기도 시흥시
+var CAL_MIN = 10;                        // 캘린더(events.json) 새로고침 간격(분)
+var WX_MIN = 30;                         // 날씨 새로고침 간격(분)
+
+var DAYS = ['일','월','화','수','목','금','토'];
+function $(id){ return document.getElementById(id); }
+function pad(n){ return (n < 10 ? '0' : '') + n; }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function key(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+function load(k, def){ try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch(e){ return def; } }
+function save(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+
+// ===== 날씨 아이콘 (단순 SVG) =====
+function kind(code){
+  if (code === 0 || code === 1) return 'sun';
+  if (code === 2) return 'part';
+  if (code === 3) return 'cloud';
+  if (code === 45 || code === 48) return 'fog';
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
+  if (code >= 95) return 'storm';
+  if (code >= 51) return 'rain';
+  return 'cloud';
+}
+var NAMES = {0:'맑음',1:'대체로 맑음',2:'구름 조금',3:'흐림',45:'안개',48:'안개',51:'약한 이슬비',53:'이슬비',55:'강한 이슬비',56:'어는 이슬비',57:'어는 이슬비',61:'약한 비',63:'비',65:'강한 비',66:'어는 비',67:'어는 비',71:'약한 눈',73:'눈',75:'많은 눈',77:'싸락눈',80:'소나기',81:'소나기',82:'강한 소나기',85:'눈발',86:'강한 눈발',95:'뇌우',96:'우박 뇌우',99:'우박 뇌우'};
+function icon(code, day, size, light){
+  var k = kind(code), cl = light ? '#ffffff' : '#c3cddd', s = '';
+  var sun = '<circle cx="24" cy="24" r="9" fill="#f7bd2f"/>' +
+    '<g stroke="#f7bd2f" stroke-width="3" stroke-linecap="round"><path d="M24 7v4M24 37v4M7 24h4M37 24h4M12 12l3 3M33 33l3 3M12 36l3-3M33 15l3-3"/></g>';
+  var moon = '<path d="M30 8a15 15 0 1 0 12 22A12 12 0 0 1 30 8z" fill="#f3d27a"/>';
+  var cloud = function(y){ return '<path transform="translate(0 ' + y + ')" d="M18 50h28a10 10 0 0 0 0-20 14 14 0 0 0-27-4 12 12 0 0 0-1 24z" fill="' + cl + '"/>'; };
+  if (k === 'sun') s = day ? sun : moon;
+  else if (k === 'part') s = (day ? sun : moon) + cloud(4);
+  else if (k === 'cloud') s = cloud(-4);
+  else if (k === 'fog') s = '<g stroke="' + cl + '" stroke-width="4" stroke-linecap="round"><path d="M12 22h40M8 32h44M14 42h36"/></g>';
+  else if (k === 'rain') s = cloud(-8) + '<g stroke="#5aa9ec" stroke-width="3" stroke-linecap="round"><path d="M22 48l-3 8M32 48l-3 8M42 48l-3 8"/></g>';
+  else if (k === 'snow') s = cloud(-8) + '<g fill="#9fc6ee"><circle cx="21" cy="52" r="3"/><circle cx="32" cy="56" r="3"/><circle cx="43" cy="52" r="3"/></g>';
+  else s = cloud(-8) + '<path d="M33 42l-7 10h6l-4 10 10-13h-6l4-7z" fill="#f7bd2f"/>';
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 64 64">' + s + '</svg>';
+}
+
+// ===== 시계 · 인사 · 하루 진행 =====
+var ticks = '';
+[6,9,12,15,18,21,24].forEach(function(h){ ticks += '<span style="left:' + ((h-6)/18*100) + '%">' + h + '</span>'; });
+$('ticks').innerHTML = ticks;
+
+var lastDay = '';
+function tick(){
+  var d = new Date(), h = d.getHours(), m = d.getMinutes();
+  var h12 = h % 12 === 0 ? 12 : h % 12;
+  $('hm').textContent = h12 + ':' + pad(m);
+  $('sec').textContent = pad(d.getSeconds());
+  $('ap').textContent = h < 12 ? 'AM' : 'PM';
+  var w = d.getDay();
+  $('date').innerHTML = (d.getMonth()+1) + '월 ' + d.getDate() + '일 <b' + (w === 0 ? ' class="sun"' : '') + '>' + DAYS[w] + '요일</b>';
+  var g = h < 5 ? '편안한 밤 되세요' : h < 11 ? '좋은 아침이에요' : h < 14 ? '점심 맛있게 드세요' : h < 18 ? '오후도 힘내요' : h < 22 ? '오늘도 수고했어요' : '편안한 밤 되세요';
+  $('greet').textContent = g;
+  var p = (h + m/60 - 6) / 18; p = Math.max(0, Math.min(1, p));
+  $('fill').style.width = (p*100) + '%';
+  var night = h >= 22 || h < 6;
+  if (document.body.className !== (night ? 'night' : '')) document.body.className = night ? 'night' : '';
+  var k = key(d);
+  if (k !== lastDay) { // 날짜가 바뀌면 카드 다시 그리기
+    if (lastDay && h >= 3) { location.reload(); return; }
+    lastDay = k; renderCards(); renderMemo();
+  }
+  if (h === 4 && m === 0 && d.getSeconds() < 2) location.reload(); // 하루 한 번 새로고침(메모리 정리)
+}
+
+// ===== 오늘/내일 카드 =====
+var wx = load('dash.wx', null);
+function dayWx(k){
+  if (!wx || !wx.daily) return null;
+  var i = wx.daily.time.indexOf(k);
+  if (i < 0) return null;
+  return { code: wx.daily.weather_code[i], lo: Math.round(wx.daily.temperature_2m_min[i]), hi: Math.round(wx.daily.temperature_2m_max[i]), pop: wx.daily.precipitation_probability_max[i] };
+}
+function renderCards(){
+  var evs = load('dash.ev', {});
+  [0,1].forEach(function(off){
+    var d = new Date(); d.setDate(d.getDate() + off);
+    var k = key(d), dw = dayWx(k), list = [], nd = new Date(), nowHM = pad(nd.getHours()) + ':' + pad(nd.getMinutes());
+    if (cal && cal.events) cal.events.forEach(function(e){
+      if (e.date !== k) return;
+      if (!off && !e.allDay && e.endDate === k && e.end < nowHM) return;   // 오늘 이미 끝난 일정은 숨김
+      list.push({ t: e.allDay ? '종일' : e.start, n: e.title, s: e.allDay ? '0' : '1' + e.start });
+    });
+    (evs[k] || []).forEach(function(e, i){ list.push({ t: e.t, n: e.n, s: e.t === '종일' ? '0' : '1' + e.t, i: i }); });
+    list.sort(function(a, b){ return a.s < b.s ? -1 : a.s > b.s ? 1 : 0; });
+    var html = '<div class="ch"><h2>' + (off ? '내일' : '오늘') + '</h2><small>' + (d.getMonth()+1) + '/' + d.getDate() + ' ' + DAYS[d.getDay()] + '</small>' +
+      '<span class="btn" data-add="' + k + '">+ 일정</span></div>';
+    html += '<div class="cw">' + (dw ? icon(dw.code, true, 22, false) + dw.lo + '° / ' + dw.hi + '° · 강수 ' + dw.pop + '%' : '&nbsp;') + '</div>';
+    if (!list.length) html += '<div class="empty">' + (off ? '내일 일정이 없어요' : '남은 일정이 없어요') + '</div>';
+    var extra = list.length > 4 ? list.length - 3 : 0;
+    if (extra) list = list.slice(0, 3);
+    list.forEach(function(e, i){
+      html += '<div class="ev"' + (e.i === undefined ? '' : ' data-del="' + k + '|' + e.i + '"') + '><i>' + esc(e.t) + '</i><b>' + esc(e.n) + '</b></div>';
+    });
+    if (extra) html += '<div class="more">외 ' + extra + '개</div>';
+    $('c' + off).innerHTML = html;
+  });
+}
+document.addEventListener('click', function(e){
+  var t = e.target;
+  while (t && t !== document) {
+    if (t.getAttribute && t.getAttribute('data-add')) return addEvent(t.getAttribute('data-add'));
+    if (t.getAttribute && t.getAttribute('data-del')) return delEvent(t.getAttribute('data-del'));
+    if (t.getAttribute && t.getAttribute('data-memo')) return delMemo(+t.getAttribute('data-memo'));
+    t = t.parentNode;
+  }
+});
+function addEvent(k){
+  var n = prompt('일정 내용 (예: 출장 · 성서고등학교)');
+  if (!n) return;
+  var t = prompt('시작 시간 (예: 15:00, 비워두면 종일)') || '종일';
+  var evs = load('dash.ev', {});
+  (evs[k] = evs[k] || []).push({ t: t, n: n });
+  evs[k].sort(function(a, b){ return a.t < b.t ? -1 : 1; });
+  var today = key(new Date());
+  Object.keys(evs).forEach(function(x){ if (x < today) delete evs[x]; }); // 지난 일정 정리
+  save('dash.ev', evs); renderCards();
+}
+function delEvent(v){
+  var p = v.split('|'), evs = load('dash.ev', {});
+  if (!evs[p[0]] || !confirm('"' + evs[p[0]][+p[1]].n + '" 일정을 지울까요?')) return;
+  evs[p[0]].splice(+p[1], 1); save('dash.ev', evs); renderCards();
+}
+
+// ===== 메모 =====
+function renderMemo(){
+  var html = '', memos = load('dash.memo', []), dw = dayWx(key(new Date()));
+  if (dw && dw.pop >= 60) html += '<li class="auto">오늘 강수 확률 ' + dw.pop + '% · 우산 챙기기</li>';
+  if (dw && dw.lo <= -5) html += '<li class="auto">최저 ' + dw.lo + '° · 두꺼운 외투 챙기기</li>';
+  if (cal && cal.memos) cal.memos.forEach(function(m){ html += '<li>' + esc(m) + '</li>'; });
+  memos.forEach(function(m, i){ html += '<li data-memo="' + (i+1) + '">' + esc(m) + '</li>'; });
+  if (!html) html = '<li class="empty">+ 쓰기로 메모를 남겨 보세요</li>';
+  $('memo').innerHTML = html;
+}
+$('addMemo').onclick = function(){
+  var m = prompt('메모');
+  if (!m) return;
+  var memos = load('dash.memo', []); memos.push(m); save('dash.memo', memos); renderMemo();
+};
+function delMemo(i){
+  var memos = load('dash.memo', []);
+  if (!memos[i-1] || !confirm('이 메모를 지울까요?\n' + memos[i-1])) return;
+  memos.splice(i-1, 1); save('dash.memo', memos); renderMemo();
+}
+
+// ===== 캘린더 (GitHub 자동 작업이 만든 events.json) =====
+var cal = load('dash.cal', null);
+function fetchCal(){
+  var x = new XMLHttpRequest();
+  x.open('GET', 'events.json?t=' + Date.now()); x.timeout = 15000;
+  x.onload = function(){
+    try {
+      var j = JSON.parse(x.responseText);
+      if (!j.events) throw 0;
+      cal = j; save('dash.cal', j); renderCards(); renderMemo(); renderFoot();
+    } catch(e){}
+  };
+  x.send();
+}
+
+// ===== 날씨 =====
+function fetchWx(){
+  var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON +
+    '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day' +
+    '&hourly=temperature_2m,weather_code,precipitation_probability' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset' +
+    '&timezone=Asia%2FSeoul&forecast_days=6&wind_speed_unit=ms';
+  var x = new XMLHttpRequest();
+  x.open('GET', url); x.timeout = 15000;
+  x.onload = function(){
+    try {
+      var j = JSON.parse(x.responseText);
+      if (!j.current || !j.daily) throw 0;
+      j.fetchedAt = Date.now(); wx = j; save('dash.wx', j);
+      renderWx(); renderCards(); renderMemo();
+    } catch(e){ wxFail(); }
+  };
+  x.onerror = x.ontimeout = wxFail;
+  x.send();
+}
+function wxFail(){
+  $('foot').textContent = '날씨를 불러오지 못했어요' + (wx ? ' · 마지막 ' + hhmm(new Date(wx.fetchedAt)) + ' 기준' : '') + ' · ' + WX_MIN + '분 뒤 다시 시도';
+}
+function hhmm(d){ return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function renderWx(){
+  if (!wx) return;
+  var c = wx.current, day = c.is_day === 1;
+  $('nowIcon').innerHTML = icon(c.weather_code, day, 84, false);
+  $('temp').textContent = Math.round(c.temperature_2m) + '°';
+  $('desc').textContent = NAMES[c.weather_code] || '';
+  var t = dayWx(key(new Date()));
+  $('feel').textContent = '체감 ' + Math.round(c.apparent_temperature) + '°' + (t ? ' · ' + t.lo + '° / ' + t.hi + '°' : '');
+
+  var i0 = wx.daily.time.indexOf(key(new Date())); if (i0 < 0) i0 = 0;
+  var sr = wx.daily.sunrise[i0].slice(11), ss = wx.daily.sunset[i0].slice(11);
+  $('stats').innerHTML = '<div><small>습도</small>' + c.relative_humidity_2m + '%</div>' +
+    '<div><small>바람</small>' + Math.round(c.wind_speed_10m) + 'm/s</div>' +
+    '<div><small>강수 확률</small>' + (t ? t.pop : '-') + '%</div>' +
+    '<div style="font-size:15px;line-height:22px"><small>일출 · 일몰</small>' + sr + ' / ' + ss + '</div>';
+
+  // 시간별: 지금부터 2시간 간격 7칸
+  var now = new Date(), hk = key(now) + 'T' + pad(now.getHours()) + ':00';
+  var hi = wx.hourly.time.indexOf(hk); if (hi < 0) hi = 0;
+  var hh = '';
+  for (var n = 0; n < 7; n++) {
+    var j = hi + n*2; if (j >= wx.hourly.time.length) break;
+    var hr = +wx.hourly.time[j].slice(11, 13), isDay = hr >= 7 && hr < 18;
+    var pop = wx.hourly.precipitation_probability[j];
+    hh += '<div><div class="t">' + (n === 0 ? '지금' : hr + '시') + '</div>' + icon(wx.hourly.weather_code[j], isDay, 34, false) +
+      '<div class="v">' + Math.round(wx.hourly.temperature_2m[j]) + '°</div><div class="p">' + (pop >= 20 ? pop + '%' : '') + '</div></div>';
+  }
+  $('hours').innerHTML = hh;
+
+  // 주간: 오늘부터 6일
+  var lo = 99, hiT = -99, rows = '';
+  for (var d = i0; d < wx.daily.time.length; d++) { lo = Math.min(lo, wx.daily.temperature_2m_min[d]); hiT = Math.max(hiT, wx.daily.temperature_2m_max[d]); }
+  var span = Math.max(1, hiT - lo);
+  for (d = i0; d < wx.daily.time.length; d++) {
+    var p = wx.daily.time[d].split('-'), dt = new Date(+p[0], +p[1]-1, +p[2]);
+    var mn = wx.daily.temperature_2m_min[d], mx = wx.daily.temperature_2m_max[d], pp = wx.daily.precipitation_probability_max[d];
+    rows += '<div class="day"><span class="n">' + (d === i0 ? '오늘' : d === i0+1 ? '내일' : DAYS[dt.getDay()]) + '</span>' +
+      icon(wx.daily.weather_code[d], true, 30, false) + '<span class="p">' + (pp >= 20 ? pp + '%' : '') + '</span>' +
+      '<span class="lo">' + Math.round(mn) + '°</span><span class="rng"><i style="left:' + ((mn-lo)/span*100) + '%;width:' + ((mx-mn)/span*100) + '%"></i></span>' +
+      '<span class="hi">' + Math.round(mx) + '°</span></div>';
+  }
+  $('days').innerHTML = rows;
+  $('wxmsg').textContent = '';
+  renderFoot();
+}
+function renderFoot(){
+  var t = [];
+  if (wx) t.push('날씨 ' + hhmm(new Date(wx.fetchedAt)));
+  if (cal && cal.updated) t.push('캘린더 ' + cal.updated.slice(11, 16) + (cal.ok === false ? ' (읽기 실패)' : ''));
+  $('foot').textContent = t.join(' · ') + ' 업데이트';
+}
+
+renderWx();
+tick();
+setInterval(tick, 1000);
+fetchWx();
+setInterval(fetchWx, WX_MIN * 60000);
+fetchCal();
+setInterval(fetchCal, CAL_MIN * 60000);
+})();
+</script>
+</body>
+</html>
