@@ -1,0 +1,113 @@
+name: Dashboard
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install icalendar recurring_ical_events
+
+      - name: Calendar to JSON
+        env:
+          CAL_ICS_URL: ${{ secrets.CAL_ICS_URL }}
+          MEMO_ICS_URL: ${{ secrets.MEMO_ICS_URL }}
+        run: |
+          mkdir -p site
+          cp index.html site/
+          python - <<'EOF'
+          import os, json, datetime, urllib.request
+          from zoneinfo import ZoneInfo
+          import icalendar, recurring_ical_events
+
+          TZ = ZoneInfo("Asia/Seoul")
+          now = datetime.datetime.now(TZ)
+          today = now.date()
+          until = today + datetime.timedelta(days=3)
+          DAY = datetime.timedelta(days=1)
+
+          def fetch(url):
+              url = url.strip().replace("webcal://", "https://", 1)
+              req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+              return urllib.request.urlopen(req, timeout=30).read()
+
+          def to_local(d):
+              if d.tzinfo is None:
+                  d = d.replace(tzinfo=TZ)
+              return d.astimezone(TZ)
+
+          def read(url):
+              cal = icalendar.Calendar.from_ical(fetch(url))
+              out = []
+              for ev in recurring_ical_events.of(cal).between(today, until):
+                  title = str(ev.get("SUMMARY", "(제목 없음)")).strip()
+                  s = ev.get("DTSTART").dt
+                  e = ev.get("DTEND").dt if ev.get("DTEND") else s
+                  if isinstance(s, datetime.datetime):
+                      s = to_local(s)
+                      e = to_local(e) if isinstance(e, datetime.datetime) else s
+                      d = s.date()
+                      start = s.strftime("%H:%M")
+                      if d < today <= e.date():
+                          d, start = today, "계속"
+                      out.append({"date": d.isoformat(), "allDay": False, "start": start,
+                                  "end": e.strftime("%H:%M"), "endDate": e.date().isoformat(), "title": title})
+                  else:
+                      last = e - DAY if e > s else s
+                      d = s
+                      while d <= last:
+                          if today <= d < until:
+                              out.append({"date": d.isoformat(), "allDay": True, "title": title})
+                          d += DAY
+              return out
+
+          data = {"updated": now.isoformat(timespec="minutes"), "events": [], "memos": [], "ok": True}
+          try:
+              for ev in read(os.environ["CAL_ICS_URL"]):
+                  t = ev["title"]
+                  if t.startswith("메모") and ev["allDay"]:
+                      if ev["date"] == today.isoformat():
+                          data["memos"].append(t[2:].lstrip(" :·-"))
+                  else:
+                      data["events"].append(ev)
+              if os.environ.get("MEMO_ICS_URL"):
+                  for ev in read(os.environ["MEMO_ICS_URL"]):
+                      if ev["date"] == today.isoformat():
+                          data["memos"].append(ev["title"])
+          except Exception as ex:
+              data["ok"] = False
+              print("캘린더를 읽지 못했어요:", type(ex).__name__)
+          data["events"].sort(key=lambda x: (x["date"], not x["allDay"], x.get("start", "")))
+          with open("site/events.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, ensure_ascii=False)
+          print("일정", len(data["events"]), "개 · 메모", len(data["memos"]), "개")
+          EOF
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+      - uses: actions/deploy-pages@v4
