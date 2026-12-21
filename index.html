@@ -27,13 +27,16 @@ body{background:var(--bg);color:var(--ink);font-family:Pretendard,-apple-system,
 .date b{color:var(--ink)}
 .date b.sun{color:var(--red)}
 .ampm{color:var(--sub);font-weight:600;margin-left:8px}
-#hm{font-family:Outfit,Pretendard,sans-serif;font-size:30.5vw;font-weight:500;color:var(--clock);letter-spacing:-.01em;line-height:.8;margin:0}
+#hm{white-space:nowrap;-webkit-flex:none;flex:none;font-family:Outfit,Pretendard,sans-serif;font-size:26vw;font-weight:500;color:var(--clock);letter-spacing:-.01em;line-height:.8;margin:0}
 .clock{display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;margin-top:4px}
-.side{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-align-items:flex-start;align-items:flex-start;margin:0 0 3vw 14px;color:var(--sub);font-family:Outfit,Pretendard,sans-serif}
+.side{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-align-items:flex-start;align-items:flex-start;margin:0 0 2.2vw 2px;color:var(--sub);font-family:Outfit,Pretendard,sans-serif;width:9vw;-webkit-flex:none;flex:none}  /* 초 칸 폭 고정: 초가 바뀌어도 시계가 흔들리지 않음 */
 .slogan{position:absolute;top:12px;right:22px;width:22vw;height:auto}
 body.night .slogan{-webkit-filter:brightness(0) invert(.86);filter:brightness(0) invert(.86)}
-#sec{font-size:6.2vw;font-weight:300;line-height:1}
-#ap{font-size:3vw;font-weight:500;margin-top:6px;line-height:1}
+.hh,.mm{display:inline-block}
+.hh{width:25.9vw;text-align:right}   /* 시: 콜론 쪽(오른쪽)에 붙임 */
+.mm{width:33.7vw;text-align:left}    /* 분: 콜론 쪽(왼쪽)에 붙임 */
+#sec{font-size:7.2vw;font-weight:300;line-height:1}
+#ap{font-size:3.4vw;font-weight:500;margin-top:6px;line-height:1}
 .greet{font-size:22px;margin:4px 0 8px}
 .bar{position:relative;height:38px;width:100%}
 .track{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
@@ -81,7 +84,8 @@ body.night .slogan{-webkit-filter:brightness(0) invert(.86);filter:brightness(0)
 .foot{font-size:11px;color:var(--sub);margin-top:6px;text-align:right}
 
 @media (orientation:portrait){
-  #hm{font-size:30vw}
+  #hm{font-size:25.5vw}
+  .hh{width:25.4vw}.mm{width:33vw}
   .row{-webkit-flex-wrap:wrap;flex-wrap:wrap;height:auto}
   .row .card{height:220px}
   .wx{-webkit-flex:0 0 100%;flex:0 0 100%;margin-top:14px;height:260px}
@@ -164,7 +168,7 @@ var lastDay = '';
 function tick(){
   var d = new Date(), h = d.getHours(), m = d.getMinutes();
   var h12 = h % 12 === 0 ? 12 : h % 12;
-  $('hm').textContent = h12 + ':' + pad(m);
+  $('hm').innerHTML = '<span class="hh">' + h12 + '</span><span class="co">:</span><span class="mm">' + pad(m) + '</span>';   // 콜론 위치 고정
   $('sec').textContent = pad(d.getSeconds());
   $('ap').textContent = h < 12 ? 'AM' : 'PM';
   var w = d.getDay();
